@@ -1,0 +1,164 @@
+{
+  "name": "docspace",
+  "version": "0.1.0",
+  "description": "AI-native local-first document workspace",
+  "homepage": "https://github.com/docspace/docspace",
+  "main": "./out/main/index.js",
+  "author": "DocSpace",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "NODE_OPTIONS=--max-old-space-size=8192 electron-vite build",
+    "preview": "electron-vite preview",
+    "postinstall": "node scripts/fix-electron-app-name.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux",
+    "collect-release": "node ../scripts/collect-release.mjs"
+  },
+  "dependencies": {
+    "@christophervr/xlsx-react-viewer": "^2.2.0",
+    "@codemirror/commands": "^6.8.0",
+    "@codemirror/lang-markdown": "^6.3.2",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/search": "^6.5.10",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.4",
+    "@tiptap/extension-placeholder": "^2.11.5",
+    "@tiptap/extension-table": "^2.11.5",
+    "@tiptap/extension-table-cell": "^2.11.5",
+    "@tiptap/extension-table-header": "^2.11.5",
+    "@tiptap/extension-table-row": "^2.11.5",
+    "@tiptap/extension-underline": "^2.11.5",
+    "@tiptap/pm": "^2.11.5",
+    "@tiptap/react": "^2.11.5",
+    "@tiptap/starter-kit": "^2.11.5",
+    "@xyflow/react": "^12.4.4",
+    "chokidar": "^4.0.3",
+    "clsx": "^2.1.1",
+    "codemirror": "^6.0.1",
+    "diff": "^7.0.0",
+    "docx-react-viewer": "^2.3.0",
+    "fast-xml-parser": "^5.12.1",
+    "framer-motion": "^14.14.0",
+    "gray-matter": "^4.0.3",
+    "html-to-docx": "^2.0.0",
+    "i18next": "^24.2.2",
+    "jose": "^6.3.0",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.475.0",
+    "mammoth": "^1.13.0",
+    "ooxml-core": "^2.9.0",
+    "papaparse": "^5.5.2",
+    "pptx-react-viewer": "^5.5.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^15.4.1",
+    "react-icons": "^5.7.0",
+    "react-markdown": "^9.0.3",
+    "react-pdf": "^9.2.1",
+    "react-resizable-panels": "^2.1.7",
+    "remark-gfm": "^4.0.1",
+    "turndown": "^7.2.0",
+    "uuid": "^11.1.0",
+    "yaml": "^2.7.0",
+    "zustand": "^5.0.3"
+  },
+  "overrides": {
+    "prosemirror-model": "1.25.13",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-transform": "1.12.7",
+    "prosemirror-view": "1.44.0"
+  },
+  "devDependencies": {
+    "@types/diff": "^7.0.1",
+    "@types/node": "^22.13.4",
+    "@types/papaparse": "^5.3.15",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@types/turndown": "^5.0.5",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^45.5.0",
+    "electron-builder": "^25.1.8",
+    "electron-vite": "^3.0.0",
+    "postcss": "^8.5.2",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vitest": "^3.0.5"
+  },
+  "build": {
+    "appId": "com.docspace.app",
+    "productName": "DocSpace",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "icon": "build/icon.png",
+    "files": [
+      "out/**/*",
+      "locales/**/*",
+      "templates/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "zip"
+      ]
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        },
+        {
+          "target": "tar.gz",
+          "arch": ["x64"]
+        },
+        {
+          "target": "deb",
+          "arch": ["x64"]
+        }
+      ],
+      "category": "Office",
+      "maintainer": "DocSpace <noreply@docspace.app>",
+      "vendor": "DocSpace",
+      "synopsis": "AI-native local-first document workspace",
+      "description": "AI-native local-first document workspace for Markdown and Office files with an in-app assistant.",
+      "desktop": {
+        "entry": {
+          "Name": "DocSpace",
+          "Comment": "AI-native local-first document workspace",
+          "Categories": "Office;TextEditor;Utility;",
+          "StartupWMClass": "docspace"
+        }
+      }
+    }
+  }
+}

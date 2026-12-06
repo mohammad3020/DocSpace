@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build / package outputs
+out/
+dist/
+release/
+.vite/
+*.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+*.local
+
+# Generated / synced tooling files
+src/renderer/public/pptx-viewer.css
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
