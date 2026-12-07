@@ -52,7 +52,7 @@ export type ContextScope =
 /** Assistant interaction mode — Ask answers only; Agent may propose file edits. */
 export type ChatMode = 'ask' | 'agent'
 
-export type AiProviderId = 'openai' | 'anthropic' | 'openrouter' | 'grok' | 'cursor'
+export type AiProviderId = 'openai' | 'anthropic' | 'openrouter' | 'grok'
 
 /** Catalog entry for provider model pickers (prices are per token when present). */
 export interface ProviderModelInfo {

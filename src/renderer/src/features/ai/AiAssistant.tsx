@@ -317,8 +317,7 @@ export function AiAssistant(): JSX.Element {
         (p) =>
           p.enabled &&
           isProviderConfigured(p) &&
-          p.status !== 'unavailable' &&
-          p.id !== 'cursor'
+          p.status !== 'unavailable'
       ),
     [providers]
   )

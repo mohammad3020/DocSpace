@@ -21,7 +21,6 @@ function providerMark(id: string): string {
   if (id === 'anthropic') return 'AN'
   if (id === 'openrouter') return 'OR'
   if (id === 'grok') return 'GK'
-  if (id === 'cursor') return 'CU'
   return id.slice(0, 2).toUpperCase()
 }
 
@@ -126,7 +125,7 @@ export function ProviderDetail({
   onPreferAuth?: (method: ProviderAuthMethod) => void
 }): JSX.Element {
   const { t } = useTranslation()
-  const unavailable = provider.id === 'cursor' || provider.status === 'unavailable'
+  const unavailable = provider.status === 'unavailable'
   const connected = isProviderConfigured(provider) && provider.status !== 'error' && !unavailable
   const activeMethod = getProviderAuthMethod(provider)
   const chatGpt = provider.chatGpt

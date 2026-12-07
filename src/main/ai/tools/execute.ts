@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'fs'
 import { join, relative, sep } from 'path'
 import type { FileChange } from '../../../shared/types'
+import { replaceOnce } from '../../../shared/text-replace'
 import { getCurrentProject } from '../../project-service'
 import { readTextIfExists, searchFiles } from '../../fs-service'
 import type { ToolName } from './definitions'
@@ -49,6 +50,7 @@ function normalizeOperation(raw: string): FileChange['operation'] | null {
     case 'edit':
     case 'modify':
     case 'patch':
+    case 'replace':
       return 'update'
     case 'mkdir':
     case 'create-folder':
@@ -199,10 +201,28 @@ async function runTool(
       return { content: JSON.stringify({ path: rel, entries }) }
     }
     case 'apply_file_change': {
-      const operation = normalizeOperation(String(args.operation ?? ''))
+      const rawOperation = String(args.operation ?? '')
+      const operation = normalizeOperation(rawOperation)
       const path = normalizeRelPath(String(args.path ?? ''))
       if (!operation || !path) throw new Error('operation and path are required')
-      if ((operation === 'create' || operation === 'update') && typeof args.content !== 'string') {
+      const search = typeof args.search === 'string' ? args.search : undefined
+      const replacement =
+        typeof args.replace === 'string'
+          ? args.replace
+          : typeof args.replacement === 'string'
+            ? args.replacement
+            : undefined
+      const partialEdit =
+        rawOperation.trim().toLowerCase() === 'replace' ||
+        (operation === 'update' && search !== undefined)
+      if (partialEdit && (search === undefined || replacement === undefined)) {
+        throw new Error('search and replace strings are required when editing part of a file')
+      }
+      if (
+        !partialEdit &&
+        (operation === 'create' || operation === 'update') &&
+        typeof args.content !== 'string'
+      ) {
         throw new Error('content string is required for create/update')
       }
       if ((operation === 'rename' || operation === 'move') && typeof args.toPath !== 'string') {
@@ -213,6 +233,11 @@ async function runTool(
       if (!project) throw new Error('No project open')
       const absolute = join(project.path, path)
       const existingContent = readTextIfExists(absolute) ?? undefined
+      let after = args.content as string | undefined
+      if (partialEdit) {
+        if (existingContent == null) throw new Error(`File not found: ${path}`)
+        after = replaceOnce(existingContent, search!, replacement!)
+      }
       const effectiveOp =
         operation === 'create' && existsSync(absolute) ? 'update' : operation
       const before =
@@ -222,7 +247,7 @@ async function runTool(
         path,
         operation: effectiveOp,
         before,
-        after: effectiveOp === 'mkdir' ? undefined : (args.content as string | undefined),
+        after: effectiveOp === 'mkdir' ? undefined : after,
         toPath: args.toPath ? normalizeRelPath(String(args.toPath)) : undefined
       }
 

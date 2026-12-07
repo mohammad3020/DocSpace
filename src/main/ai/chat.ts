@@ -25,6 +25,8 @@ import { createChangeSet } from './changesets'
 import { toolsForMode, toOpenAiTools } from './tools/definitions'
 import { executeToolCall } from './tools/execute'
 import { extractUrls, fetchUrlText, webSearch } from './tools/web'
+import { extractFileOperationBlocks } from '../../shared/file-operation-fence'
+import { replaceOnce } from '../../shared/text-replace'
 
 const activeControllers = new Map<string, AbortController>()
 const MAX_TOOL_ROUNDS = 8
@@ -161,6 +163,7 @@ function normalizeOperation(raw: string): FileChange['operation'] | null {
     case 'edit':
     case 'modify':
     case 'patch':
+    case 'replace':
       return 'update'
     case 'mkdir':
     case 'create-folder':
@@ -186,21 +189,34 @@ function normalizeRelPath(path: string): string {
 /** Fallback for models that still emit fenced file-operation blocks. */
 function parseFileOps(assistantText: string): FileChange[] {
   const changes: FileChange[] = []
-  const regex = /```file-operation\s+([\s\S]*?)```/gi
-  let match: RegExpExecArray | null
-  while ((match = regex.exec(assistantText))) {
+  for (const block of extractFileOperationBlocks(assistantText)) {
     try {
-      const raw = JSON.parse(match[1]) as {
+      const raw = JSON.parse(block.json) as {
         operation: string
         path: string
         content?: string
+        search?: string
+        replace?: string
+        replacement?: string
         fromPath?: string
         toPath?: string
       }
       const operation = normalizeOperation(raw.operation ?? '')
       const path = normalizeRelPath(raw.path ?? '')
       if (!operation || !path) continue
+      const search = typeof raw.search === 'string' ? raw.search : undefined
+      const replacement =
+        typeof raw.replace === 'string'
+          ? raw.replace
+          : typeof raw.replacement === 'string'
+            ? raw.replacement
+            : undefined
+      const partialEdit =
+        raw.operation.trim().toLowerCase() === 'replace' ||
+        (operation === 'update' && search !== undefined)
+      if (partialEdit && (search === undefined || replacement === undefined)) continue
       if (
+        !partialEdit &&
         (operation === 'create' || operation === 'update') &&
         typeof raw.content !== 'string'
       ) {
@@ -210,6 +226,11 @@ function parseFileOps(assistantText: string): FileChange[] {
       const project = getCurrentProject()!
       const absolute = join(project.path, path)
       const existingContent = readTextIfExists(absolute) ?? undefined
+      let after = raw.content
+      if (partialEdit) {
+        if (existingContent == null) continue
+        after = replaceOnce(existingContent, search!, replacement!)
+      }
       const effectiveOp =
         operation === 'create' && existsSync(absolute) ? 'update' : operation
       const before =
@@ -219,7 +240,7 @@ function parseFileOps(assistantText: string): FileChange[] {
         path,
         operation: effectiveOp,
         before,
-        after: effectiveOp === 'mkdir' ? undefined : raw.content,
+        after: effectiveOp === 'mkdir' ? undefined : after,
         fromPath: raw.fromPath ? normalizeRelPath(raw.fromPath) : undefined,
         toPath: raw.toPath ? normalizeRelPath(raw.toPath) : undefined
       })
@@ -278,17 +299,20 @@ function buildSystemPrompt(
         'Use search_files / read_file / list_dir before inventing project paths.',
         'Cite file paths and source URLs you used.',
         mode === 'agent'
-          ? 'When the user asks for file changes, call apply_file_change (full file content for create/update). Do not only describe the plan.'
+          ? 'When the user asks to edit an existing file, call apply_file_change with operation "replace": search is the exact current text (unique in the file) and replace is only the new text for that span. Do not resend the rest of the file. Use operation "create" with full content only for a new file. Do not only describe the plan.'
           : 'Do not modify files. If the user wants edits, explain them and suggest Agent mode.'
       ]
     : [
         'Native tools are unavailable on this provider auth path.',
         mode === 'agent'
           ? [
-              'When editing files, emit fenced file-operation blocks:',
+              'When editing an existing file, change only the requested span. Do not resend the file.',
               '```file-operation',
-              '{"operation":"create|update|mkdir|delete|rename|move","path":"relative/path.md","content":"full content if needed","toPath":"optional"}',
-              '```'
+              '{"operation":"replace","path":"notes/fa.md","search":"# Old title","replace":"# New title"}',
+              '```',
+              'search is copied verbatim from the file and must occur once. replace is only the new text for that span. Every other line stays as it is.',
+              'Use {"operation":"create","path":"relative/path.md","content":"full new file"} only when the file does not exist yet.',
+              'mkdir, delete, rename, and move still use operation plus path and optional toPath.'
             ].join('\n')
           : 'Do NOT propose file-operation blocks. Answer using project context only.'
       ]

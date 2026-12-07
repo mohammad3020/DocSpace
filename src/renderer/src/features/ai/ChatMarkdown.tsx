@@ -2,11 +2,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import clsx from 'clsx'
 import { detectDirection, directionClass } from '../../lib/rtl'
-
-/** Hide machine file-operation fences from the chat transcript (review UI shows them). */
-function stripFileOperations(markdown: string): string {
-  return markdown.replace(/```file-operation\s+[\s\S]*?```/gi, '').trim()
-}
+import { stripFileOperationFences } from '@shared/file-operation-fence'
 
 export function ChatMarkdown({
   content,
@@ -17,7 +13,7 @@ export function ChatMarkdown({
   streaming?: boolean
   className?: string
 }): JSX.Element {
-  const display = stripFileOperations(content)
+  const display = stripFileOperationFences(content)
   const direction = detectDirection(display || content)
 
   return (

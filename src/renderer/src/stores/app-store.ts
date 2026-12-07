@@ -83,7 +83,7 @@ interface EditorTab {
   draft: string
 }
 
-export type SettingsSection = 'general' | 'providers' | 'rules'
+export type SettingsSection = 'general' | 'providers' | 'rules' | 'contact'
 export type RuleScope = 'global' | 'project'
 
 export interface RuleEditorTab {
@@ -730,8 +730,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       (p) =>
         p.enabled &&
         isProviderConfigured(p) &&
-        p.status !== 'unavailable' &&
-        p.id !== 'cursor'
+        p.status !== 'unavailable'
     )
     let selectedProviderId = state.selectedProviderId
     let selectedModel = state.selectedModel
@@ -933,7 +932,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       state.providers.find(
         (p) => p.status === 'ready' && p.enabled && isProviderConfigured(p)
       ) ??
-      state.providers.find((p) => isProviderConfigured(p) && p.id !== 'cursor')
+      state.providers.find((p) => isProviderConfigured(p))
     if (!provider || provider.status === 'unavailable' || !isProviderConfigured(provider)) {
       throw new Error('Configure an AI provider in Settings')
     }
@@ -999,7 +998,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const provider =
         s.providers.find((p) => p.id === s.selectedProviderId) ??
         s.providers.find(
-          (p) => p.enabled && isProviderConfigured(p) && p.id !== 'cursor'
+          (p) => p.enabled && isProviderConfigured(p)
         )
       const models = provider
         ? provider.enabledModels.length > 0

@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyRound, Monitor, Moon, Palette, ScrollText, Settings2, Sun, X } from 'lucide-react'
+import {
+  ExternalLink,
+  Github,
+  KeyRound,
+  Mail,
+  Monitor,
+  Moon,
+  Palette,
+  ScrollText,
+  Send,
+  Settings2,
+  Sun,
+  X
+} from 'lucide-react'
 import clsx from 'clsx'
 import { useAppStore, type SettingsSection } from '../../stores/app-store'
 import type { ProviderAuthMethod, ProviderConfig, ThemePreference } from '@shared/types'
@@ -11,13 +24,44 @@ import { API_KEY_MASK, ProviderDetail, ProviderListItem } from './ProviderCard'
 
 const NAV: {
   id: SettingsSection
-  labelKey: 'settingsGeneral' | 'aiProviders' | 'globalRules'
-  hintKey: 'settingsGeneralHint' | 'settingsProvidersHint' | 'settingsRulesHint'
+  labelKey: 'settingsGeneral' | 'aiProviders' | 'globalRules' | 'settingsContact'
+  hintKey: 'settingsGeneralHint' | 'settingsProvidersHint' | 'settingsRulesHint' | 'settingsContactHint'
   Icon: typeof Palette
 }[] = [
   { id: 'general', labelKey: 'settingsGeneral', hintKey: 'settingsGeneralHint', Icon: Palette },
   { id: 'providers', labelKey: 'aiProviders', hintKey: 'settingsProvidersHint', Icon: KeyRound },
-  { id: 'rules', labelKey: 'globalRules', hintKey: 'settingsRulesHint', Icon: ScrollText }
+  { id: 'rules', labelKey: 'globalRules', hintKey: 'settingsRulesHint', Icon: ScrollText },
+  { id: 'contact', labelKey: 'settingsContact', hintKey: 'settingsContactHint', Icon: Mail }
+]
+
+const CONTACTS: {
+  id: 'telegram' | 'email' | 'git'
+  labelKey: 'contactTelegram' | 'contactEmail' | 'contactGit'
+  value: string
+  href: string
+  Icon: typeof Mail
+}[] = [
+  {
+    id: 'telegram',
+    labelKey: 'contactTelegram',
+    value: '@mm_mohammad',
+    href: 'https://t.me/mm_mohammad',
+    Icon: Send
+  },
+  {
+    id: 'email',
+    labelKey: 'contactEmail',
+    value: 'mohmon.dev@gmail.com',
+    href: 'mailto:mohmon.dev@gmail.com',
+    Icon: Mail
+  },
+  {
+    id: 'git',
+    labelKey: 'contactGit',
+    value: 'github.com/docspace/docspace',
+    href: 'https://github.com/docspace/docspace',
+    Icon: Github
+  }
 ]
 
 const THEMES: { id: ThemePreference; labelKey: 'themeSystem' | 'themeLight' | 'themeDark'; Icon: typeof Monitor }[] =
@@ -304,6 +348,31 @@ export function SettingsView({ embedded = false }: { embedded?: boolean }): JSX.
                   </div>
                 )}
                 {message ? <p className="settings-inline-msg">{message}</p> : null}
+              </section>
+            ) : null}
+
+            {settingsSection === 'contact' ? (
+              <section className="settings-section">
+                <div className="settings-contact-list">
+                  {CONTACTS.map(({ id, labelKey, value, href, Icon }) => (
+                    <a
+                      key={id}
+                      className="settings-contact-row"
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <span className="settings-contact-icon">
+                        <Icon size={16} strokeWidth={1.75} />
+                      </span>
+                      <span className="settings-contact-copy">
+                        <span className="settings-contact-label">{t(labelKey)}</span>
+                        <span className="settings-contact-value">{value}</span>
+                      </span>
+                      <ExternalLink size={14} strokeWidth={1.75} className="settings-contact-external" />
+                    </a>
+                  ))}
+                </div>
               </section>
             ) : null}
 

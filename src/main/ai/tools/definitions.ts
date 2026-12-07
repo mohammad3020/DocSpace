@@ -95,21 +95,30 @@ const listDir: ToolDefinition = {
 const applyFileChange: ToolDefinition = {
   name: 'apply_file_change',
   description:
-    'Create, update, delete, rename, move a file, or create an empty folder in the project. For create/update, pass the FULL new file content. Changes are written immediately; the user reviews with Keep/Undo.',
+    'Change a project file. To edit an existing file, use operation "replace" with search (exact current text, unique in the file) and replace (only the new text for that span). Do not resend the rest of the file. Use operation "create" with full content only for a new file. Also supports mkdir, delete, rename, and move. Changes are written immediately; the user reviews with Keep/Undo.',
   parameters: {
     type: 'object',
     properties: {
       operation: {
         type: 'string',
-        enum: ['mkdir', 'create', 'update', 'delete', 'rename', 'move']
+        enum: ['replace', 'mkdir', 'create', 'update', 'delete', 'rename', 'move']
       },
       path: {
         type: 'string',
         description: 'Relative path (source path for rename/move/delete)'
       },
+      search: {
+        type: 'string',
+        description:
+          'Exact current text to replace. Must occur once in the file. Include surrounding lines if the span is not unique.'
+      },
+      replace: {
+        type: 'string',
+        description: 'New text for the search span only. Other lines stay unchanged.'
+      },
       content: {
         type: 'string',
-        description: 'Full file content for create/update'
+        description: 'Full file content. Only for creating a new file, not for edits.'
       },
       toPath: {
         type: 'string',

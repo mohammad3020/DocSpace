@@ -103,17 +103,6 @@ const DEFAULTS: ProviderConfig[] = [
     enabledModels: ['grok-4.7', 'grok-3-mini'],
     defaultModel: 'grok-4.7',
     status: 'unconfigured'
-  },
-  {
-    id: 'cursor',
-    name: 'Cursor',
-    enabled: false,
-    hasApiKey: false,
-    availableModels: [],
-    enabledModels: [],
-    status: 'unavailable',
-    statusMessage:
-      'No official general-purpose Cursor inference API is available for third-party apps. Adapter slot reserved.'
   }
 ]
 
@@ -181,10 +170,6 @@ function withKeyFlags(providers: ProviderConfig[]): ProviderConfig[] {
       hasApiKey,
       chatGpt: p.id === 'openai' ? chatGpt : undefined
     }
-    if (p.id === 'cursor') {
-      next.status = 'unavailable'
-      return next
-    }
     if (isProviderConfigured(next)) {
       next.status = p.status === 'error' ? 'error' : 'ready'
     } else {
@@ -200,7 +185,6 @@ type ProviderAuth =
 
 /** Native function tools need API-key chat/completions or Anthropic messages — not ChatGPT OAuth. */
 export async function providerSupportsNativeTools(providerId: string): Promise<boolean> {
-  if (providerId === 'cursor') return false
   try {
     const auth = await resolveProviderAuth(providerId)
     return auth.mode === 'apiKey'
@@ -270,9 +254,6 @@ export function listProviders(): ProviderConfig[] {
 }
 
 export function saveProviderKey(providerId: string, apiKey: string): ProviderConfig {
-  if (providerId === 'cursor') {
-    throw new Error('Cursor provider is unavailable: no official API')
-  }
   setSecret(`provider:${providerId}`, apiKey.trim())
   const providers = loadRaw()
   const idx = providers.findIndex((p) => p.id === providerId)
@@ -294,22 +275,11 @@ export function updateProvider(
   if (idx < 0) throw new Error('Unknown provider')
   const { id: _id, hasApiKey: _has, chatGpt: _chatGpt, ...safe } = patch
   providers[idx] = { ...providers[idx], ...safe, id: providers[idx].id }
-  if (providerId === 'cursor') {
-    providers[idx].status = 'unavailable'
-    providers[idx].enabled = false
-  }
   saveRaw(providers)
   return withKeyFlags(providers)[idx]
 }
 
 export async function validateProvider(providerId: string): Promise<ProviderConfig> {
-  if (providerId === 'cursor') {
-    return updateProvider('cursor', {
-      status: 'unavailable',
-      statusMessage:
-        'No official general-purpose Cursor inference API is available for third-party apps.'
-    })
-  }
   const providers = listProviders()
   const provider = providers.find((p) => p.id === providerId)
   if (!provider) throw new Error('Unknown provider')
@@ -340,7 +310,6 @@ export async function validateProvider(providerId: string): Promise<ProviderConf
 }
 
 async function loadProviderModelCatalog(providerId: string): Promise<ProviderModelInfo[]> {
-  if (providerId === 'cursor') return []
   const auth = await resolveProviderAuth(providerId)
   const provider = listProviders().find((p) => p.id === providerId)
   if (!provider?.baseUrl) throw new Error('Unknown provider')
@@ -451,9 +420,6 @@ export async function listProviderModels(providerId: string): Promise<ProviderMo
 }
 
 export async function fetchModels(providerId: string): Promise<ProviderConfig> {
-  if (providerId === 'cursor') {
-    return validateProvider('cursor')
-  }
   const provider = listProviders().find((p) => p.id === providerId)
   if (!provider) throw new Error('Unknown provider')
 
@@ -694,9 +660,6 @@ async function* streamChatGptResponses(
 }
 
 export async function* streamChat(input: StreamChatInput): AsyncGenerator<string> {
-  if (input.providerId === 'cursor') {
-    throw new Error('Cursor provider is unavailable')
-  }
   const auth = await resolveProviderAuth(input.providerId)
   const provider = listProviders().find((p) => p.id === input.providerId)
   if (!provider?.baseUrl) throw new Error('Provider misconfigured')
@@ -810,9 +773,6 @@ function accumulateOpenAiToolCalls(
  * ChatGPT OAuth path does not support tools yet — returns toolsSupported: false.
  */
 export async function runChatTurn(input: StreamChatTurnInput): Promise<StreamChatTurnResult> {
-  if (input.providerId === 'cursor') {
-    throw new Error('Cursor provider is unavailable')
-  }
   const auth = await resolveProviderAuth(input.providerId)
   const provider = listProviders().find((p) => p.id === input.providerId)
   if (!provider?.baseUrl) throw new Error('Provider misconfigured')
